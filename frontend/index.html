@@ -536,11 +536,21 @@
             scrollbar-color: transparent var(--bg-tertiary);
         }
         
-        /* Zen Mode Styles */
+        /* Zen Mode & Chromeless Reading Styles */
         .zen-mode-active {
             background-color: var(--bg-primary);
         }
+        .zen-mode-active > .h-screen,
+        .reading-chromeless > .h-screen {
+            height: 100vh;
+            height: 100dvh;
+        }
         .zen-mode-active .zen-hide {
+            display: none !important;
+        }
+        .reading-chromeless .zen-hide:not(.mobile-sidebar):not(.mobile-bottom-tabs),
+        .reading-chromeless:not(.mobile-drawer-open) .mobile-bottom-tabs,
+        .reading-chromeless .sticky-signpost-preview {
             display: none !important;
         }
         .zen-mode-active .zen-editor-container {
@@ -548,6 +558,7 @@
             margin: 0;
             padding: 2rem 4rem;
             height: 100vh;
+            height: 100dvh;
         }
         .zen-mode-active .zen-editor-container .editor-wrapper {
             background-color: var(--bg-primary);
@@ -559,29 +570,103 @@
         }
         .zen-exit-button {
             position: fixed;
-            bottom: 2rem;
-            right: 2rem;
-            padding: 0.75rem 1.25rem;
+            bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+            right: max(1.5rem, env(safe-area-inset-right, 0px));
+            padding: 0.375rem;
             border-radius: 9999px;
-            background-color: var(--bg-tertiary);
+            background-color: var(--bg-secondary);
             color: var(--text-secondary);
             border: 1px solid var(--border-primary);
-            cursor: pointer;
             opacity: 0;
-            transition: opacity 0.3s ease, transform 0.2s ease;
-            z-index: 9999;
+            transition: opacity 0.25s ease, transform 0.2s ease;
+            z-index: 950;
             font-size: 0.875rem;
             display: flex;
             align-items: center;
-            gap: 0.5rem;
+            gap: 0.25rem;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
         }
         .zen-exit-button:hover {
             opacity: 1 !important;
-            background-color: var(--bg-secondary);
-            transform: scale(1.05);
         }
         .zen-mode-active:hover .zen-exit-button {
-            opacity: 0.6;
+            opacity: 0.65;
+        }
+        .zen-pill-btn {
+            padding: 0.375rem 0.75rem;
+            border-radius: 9999px;
+            background: transparent;
+            color: var(--text-secondary);
+            border: none;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.375rem;
+            font-size: 0.8125rem;
+            line-height: 1.25;
+            white-space: nowrap;
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+        .zen-pill-btn:hover {
+            background-color: var(--bg-hover);
+            color: var(--text-primary);
+        }
+        @media (hover: none), (max-width: 768px) {
+            .zen-mode-active:not(.reading-chromeless) .zen-exit-button {
+                opacity: 0.8;
+                bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+                right: max(1rem, env(safe-area-inset-right, 0px));
+            }
+        }
+        @media (min-width: 769px) {
+            .zen-mode-active.reading-chromeless .zen-editor-container {
+                padding: 0;
+            }
+            .zen-mode-active.reading-chromeless .preview-scroll-container {
+                padding-top: 1.25rem;
+                padding-bottom: 4.5rem;
+            }
+            .zen-mode-active.reading-chromeless .markdown-preview {
+                max-width: 750px;
+                margin-left: auto;
+                margin-right: auto;
+            }
+            .zen-mode-active.reading-chromeless .note-properties {
+                max-width: calc(750px - 3rem);
+                margin-left: auto;
+                margin-right: auto;
+            }
+        }
+        .reading-floating-bar {
+            position: fixed;
+            left: 50%;
+            bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
+            z-index: 900;
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-primary);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+        .reading-bar-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.375rem;
+            padding: 0.5rem 0.875rem;
+            border-radius: 9999px;
+            color: var(--text-primary);
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            font-size: 0.875rem;
+            font-weight: 500;
+            min-height: 38px;
+            white-space: nowrap;
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+        .reading-bar-btn:hover,
+        .reading-bar-btn:active {
+            background-color: var(--bg-hover);
         }
         
         /* Zen mode fade transition */
@@ -916,8 +1001,27 @@
             
             /* Zen mode mobile adjustments - use 95% width instead of fixed padding */
             .zen-mode-active .zen-editor-container {
-                padding: 1rem 2.5%;
+                padding: calc(0.75rem + env(safe-area-inset-top, 0px)) 2.5% calc(0.75rem + env(safe-area-inset-bottom, 0px));
                 width: 100%;
+            }
+            .zen-mode-active.reading-chromeless .zen-editor-container {
+                padding: 0;
+            }
+            .reading-chromeless .preview-scroll-container {
+                padding-top: env(safe-area-inset-top, 0px);
+                padding-bottom: calc(2.5rem + env(safe-area-inset-bottom, 0px));
+            }
+            .reading-chromeless .markdown-preview {
+                padding-left: 1.25rem;
+                padding-right: 1.25rem;
+                padding-top: 1.25rem;
+            }
+            .reading-chromeless .markdown-preview.pt-2 {
+                padding-top: 0.5rem;
+            }
+            .reading-chromeless .note-properties {
+                margin-left: 1.25rem;
+                margin-right: 1.25rem;
             }
             
         }
@@ -1233,7 +1337,7 @@
         })();
     </script>
 </head>
-<body x-data="noteApp()" x-init="init()" style="background-color: var(--bg-primary);" :class="{'zen-mode-active': zenMode}"
+<body x-data="noteApp()" x-init="init()" style="background-color: var(--bg-primary);" :class="{'zen-mode-active': zenMode, 'reading-chromeless': isChromelessReading, 'mobile-drawer-open': mobileSidebarOpen}"
     @dragenter.window="onUploadDragEnter($event)"
     @dragleave.window="onUploadDragLeave($event)"
     @dragover.window.prevent=""
@@ -1263,21 +1367,204 @@
         </div>
     </div>
 
-    <!-- Zen Mode Exit Button -->
-    <button 
-        x-show="zenMode"
+    <!-- Zen Mode Controls Pill -->
+    <div
+        x-show="zenMode && !(isChromelessReading && isMobileViewport)"
+        x-cloak
         x-transition:enter="transition ease-out duration-300"
         x-transition:enter-start="opacity-0 translate-y-4"
-        x-transition:enter-end="opacity-60 translate-y-0"
-        @click="toggleZenMode()"
+        x-transition:enter-end="opacity-65 translate-y-0"
         class="zen-exit-button"
-        :title="t('zen_mode.exit_hint')"
     >
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-        </svg>
-        <span>Exit Zen</span>
-    </button>
+        <button
+            type="button"
+            @click="viewMode = (viewMode === 'preview' ? 'edit' : 'preview')"
+            class="zen-pill-btn"
+            :title="viewMode === 'preview' ? t('editor.mode_edit') : t('editor.mode_preview')"
+        >
+            <svg x-show="viewMode === 'preview'" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+            </svg>
+            <svg x-show="viewMode !== 'preview'" x-cloak class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+            </svg>
+            <span x-text="viewMode === 'preview' ? t('editor.mode_edit') : t('editor.mode_preview')"></span>
+        </button>
+        <div style="width: 1px; height: 16px; background-color: var(--border-primary);"></div>
+        <button
+            type="button"
+            @click="toggleZenMode()"
+            class="zen-pill-btn"
+            :title="t('zen_mode.exit_hint')"
+        >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+            <span x-text="t('zen_mode.exit')"></span>
+        </button>
+    </div>
+
+    <!-- Floating Reader Bar (tap note content in chromeless reading to toggle, auto-hides on scroll) -->
+    <div
+        x-show="isChromelessReading && readingControlsVisible && !mobileSidebarOpen"
+        x-cloak
+        x-data="{ menuOpen: false }"
+        x-effect="if (!readingControlsVisible) menuOpen = false"
+        x-transition:enter="transition ease-out duration-150"
+        x-transition:enter-start="opacity-0 translate-y-2"
+        x-transition:enter-end="opacity-100 translate-y-0"
+        x-transition:leave="transition ease-in duration-120"
+        x-transition:leave-start="opacity-100 translate-y-0"
+        x-transition:leave-end="opacity-0 translate-y-2"
+        style="transform: translateX(-50%);"
+        class="reading-floating-bar rounded-full p-1 flex items-center gap-0.5"
+    >
+        <!-- Files (mobile) or Exit Zen (desktop Zen) -->
+        <button
+            type="button"
+            @click="menuOpen = false; openReadingNavigation()"
+            class="reading-bar-btn"
+            :title="isMobileViewport ? t('sidebar.files') : t('zen_mode.exit_hint')"
+        >
+            <svg x-show="isMobileViewport" class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path>
+            </svg>
+            <svg x-show="!isMobileViewport" x-cloak class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+            <span x-text="isMobileViewport ? t('sidebar.files') : t('zen_mode.exit')"></span>
+        </button>
+
+        <div style="width: 1px; height: 18px; background-color: var(--border-primary);"></div>
+
+        <!-- Edit -->
+        <button
+            type="button"
+            @click="menuOpen = false; viewMode = 'edit'; readingControlsVisible = false"
+            class="reading-bar-btn"
+            :title="t('editor.mode_edit')"
+        >
+            <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+            </svg>
+            <span x-text="t('editor.mode_edit')"></span>
+        </button>
+
+        <div style="width: 1px; height: 18px; background-color: var(--border-primary);"></div>
+
+        <!-- More (...) upward menu -->
+        <div class="relative" @click.outside="menuOpen = false">
+            <button
+                type="button"
+                @click="menuOpen = !menuOpen"
+                class="reading-bar-btn px-2.5"
+                title="More options"
+                aria-label="More options"
+            >
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                    <path d="M6 10a2 2 0 11-4 0 2 2 0 014 0zm6 0a2 2 0 11-4 0 2 2 0 014 0zm6 0a2 2 0 11-4 0 2 2 0 014 0z"/>
+                </svg>
+            </button>
+            <div
+                x-show="menuOpen"
+                x-cloak
+                class="absolute right-0 bottom-full mb-2 rounded-lg z-50 overflow-hidden"
+                style="background-color: var(--bg-secondary); border: 1px solid var(--border-primary); min-width: 205px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);"
+            >
+                <!-- Font size -->
+                <div class="flex items-center gap-1 px-3 py-2">
+                    <span class="text-sm flex-1" style="color: var(--text-secondary);">Font size</span>
+                    <button
+                        type="button"
+                        @click="decreaseFontSize()"
+                        :disabled="fontSizeScale <= 0.75"
+                        class="p-1 rounded transition"
+                        :style="fontSizeScale <= 0.75 ? 'color: var(--text-tertiary); cursor: not-allowed; opacity: 0.4;' : 'color: var(--text-secondary);'"
+                        @mouseenter="if (fontSizeScale > 0.75) $el.style.backgroundColor = 'var(--bg-hover)'"
+                        @mouseleave="$el.style.backgroundColor = 'transparent'"
+                    >
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"/></svg>
+                    </button>
+                    <span class="text-xs tabular-nums w-8 text-center" style="color: var(--text-tertiary);" x-text="Math.round(fontSizeScale * 100) + '%'"></span>
+                    <button
+                        type="button"
+                        @click="increaseFontSize()"
+                        :disabled="fontSizeScale >= 1.5"
+                        class="p-1 rounded transition"
+                        :style="fontSizeScale >= 1.5 ? 'color: var(--text-tertiary); cursor: not-allowed; opacity: 0.4;' : 'color: var(--text-secondary);'"
+                        @mouseenter="if (fontSizeScale < 1.5) $el.style.backgroundColor = 'var(--bg-hover)'"
+                        @mouseleave="$el.style.backgroundColor = 'transparent'"
+                    >
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                    </button>
+                </div>
+                <div style="height: 1px; background-color: var(--border-primary); margin: 2px 0;"></div>
+                <!-- Favorite toggle -->
+                <button
+                    type="button"
+                    @click="toggleFavorite()"
+                    class="w-full flex items-center gap-2 px-3 py-2 text-sm text-left transition"
+                    :style="'color: ' + (isFavorite(currentNote) ? 'var(--warning, #eab308)' : 'var(--text-secondary)') + ';'"
+                    @mouseenter="$el.style.backgroundColor = 'var(--bg-hover)'"
+                    @mouseleave="$el.style.backgroundColor = 'transparent'"
+                >
+                    <svg x-show="isFavorite(currentNote)" class="w-4 h-4 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path>
+                    </svg>
+                    <svg x-show="!isFavorite(currentNote)" x-cloak class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"></path>
+                    </svg>
+                    <span x-text="isFavorite(currentNote) ? t('toolbar.remove_favorite') : t('toolbar.add_favorite')"></span>
+                </button>
+                <!-- Copy Link -->
+                <button
+                    type="button"
+                    @click="copyNoteLink()"
+                    class="w-full flex items-center gap-2 px-3 py-2 text-sm text-left transition"
+                    :style="'color: ' + (linkCopied ? 'var(--success, #22c55e)' : 'var(--text-secondary)') + ';'"
+                    @mouseenter="$el.style.backgroundColor = 'var(--bg-hover)'"
+                    @mouseleave="$el.style.backgroundColor = 'transparent'"
+                >
+                    <svg x-show="!linkCopied" class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path>
+                    </svg>
+                    <svg x-show="linkCopied" x-cloak class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                    </svg>
+                    <span x-text="linkCopied ? t('common.copied') : t('toolbar.copy_link')"></span>
+                </button>
+                <!-- Zen Mode toggle -->
+                <button
+                    type="button"
+                    @click="menuOpen = false; toggleZenMode()"
+                    class="w-full flex items-center gap-2 px-3 py-2 text-sm text-left transition"
+                    style="color: var(--text-secondary);"
+                    @mouseenter="$el.style.backgroundColor = 'var(--bg-hover)'"
+                    @mouseleave="$el.style.backgroundColor = 'transparent'"
+                >
+                    <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path>
+                    </svg>
+                    <span x-text="zenMode ? t('zen_mode.exit') : t('zen_mode.title')"></span>
+                </button>
+                <div style="height: 1px; background-color: var(--border-primary); margin: 2px 0;"></div>
+                <!-- Share -->
+                <button
+                    type="button"
+                    @click="menuOpen = false; readingControlsVisible = false; openShareModal()"
+                    class="w-full flex items-center gap-2 px-3 py-2 text-sm text-left transition"
+                    style="color: var(--text-secondary);"
+                    @mouseenter="$el.style.backgroundColor = 'var(--bg-hover)'"
+                    @mouseleave="$el.style.backgroundColor = 'transparent'"
+                >
+                    <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"></path>
+                    </svg>
+                    <span x-text="t('share.button_tooltip')"></span>
+                </button>
+            </div>
+        </div>
+    </div>
     
     <!-- Toast notifications (non-blocking; z-index above modals at 1100–1200; desktop-first top-right) -->
     <div
@@ -2457,7 +2744,7 @@
         <!-- Resize Handle -->
         <div 
             @mousedown="startResize($event)"
-            class="resize-handle"
+            class="resize-handle zen-hide"
             style="width: 4px; cursor: col-resize; background-color: transparent; transition: background-color 0.2s;"
             @mouseover="$el.style.backgroundColor='var(--accent-primary)'"
             @mouseout="if(!isResizing) $el.style.backgroundColor='transparent'"
@@ -3535,13 +3822,14 @@
                         <div
                             x-show="(viewMode === 'preview' || viewMode === 'split') && !currentMedia"
                             tabindex="-1"
-                            class="overflow-y-auto overflow-x-hidden custom-scrollbar"
+                            @scroll.passive="handlePreviewScroll($event)"
+                            class="preview-scroll-container overflow-y-auto overflow-x-hidden custom-scrollbar"
                             style="background-color: var(--bg-primary); min-height: 0; position: relative;"
                             :style="(viewMode === 'split' ? `width: ${100 - editorWidth}%;` : 'width: 100%;') + '; display: ' + ((viewMode === 'preview' || viewMode === 'split') ? 'block' : 'none') + ';'"
                         >
                             <!-- Sticky heading signpost (preview pane) -->
                             <div
-                                x-show="stickyHeading && currentNote && viewMode === 'preview'"
+                                x-show="stickyHeading && currentNote && viewMode === 'preview' && !isChromelessReading"
                                 class="sticky-signpost sticky-signpost-preview"
                             >
                                 <button

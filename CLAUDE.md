@@ -32,10 +32,13 @@ dependencies, no over-engineering.
   workflow is disabled on the fork.
 - **Syncing upstream into `custom`** (`git fetch upstream`, then merge `upstream/main`): take upstream by default; keep the fork's
   version only where upstream would remove a fork capability, keep that
-  divergence small, and list the caveats. Current divergences (D1-D8) and the
+  divergence small, and list the caveats. Current divergences (D1-D11) and the
   asset pipeline are recorded in
   [documentation/CUSTOM_DEPLOYMENT.md](documentation/CUSTOM_DEPLOYMENT.md); syncs
   are logged in `documentation/UPSTREAM_SYNC_<version>_PLAN.md` (latest: 0.32.1).
+
+The October 25 fork changes and verified deployment are recorded in
+[documentation/FORK_UPDATES_2026-10-25.md](documentation/FORK_UPDATES_2026-10-25.md).
 
 ## Repo map
 
@@ -45,7 +48,8 @@ dependencies, no over-engineering.
 | `frontend/` | Single-page app served directly by FastAPI: `app.js` (~11k lines, one Alpine.js component, no build step) + `editor-commands.js` + `editor-markdown-continue.js` + `index.html` + `login.html` + `sw.js` (caching service worker) |
 | `frontend/src/` → `frontend/dist/` | Fork-only Live Preview editor (CodeMirror), bundled by esbuild via `npm run build:frontend`. `dist/` is gitignored |
 | `frontend/vendor/` | Browser libraries (Alpine, marked, DOMPurify, highlight.js, MathJax, Mermaid, vis-network, qrcode, Tailwind), downloaded and hash-checked by `scripts/vendor_assets.py` from `scripts/vendor_lock.json`. Gitignored |
-| `tests/frontend/` | Node test runner suite for the editor commands and Live Preview (`npm test`) |
+| `tests/frontend/` | Node tests for editor commands, Live Preview, saves, navigation, and themes (`npm test`) |
+| `tests/backend/` | Disposable-vault tests for note revisions, themes, and plugin state (`python -m unittest discover -s tests/backend -v`) |
 | `mcp_server/` | Separate stdio MCP process; talks to the backend over HTTP (`client.py`). Tool defs in `tools.py`, protocol in `server.py` |
 | `plugins/` | Python plugins (`Plugin` class + hooks). `note_stats.py` is the built-in example |
 | `themes/` | 13 CSS themes. Filename = theme ID; required CSS variables listed in `documentation/THEMES.md` |
@@ -62,13 +66,13 @@ dependencies, no over-engineering.
 ```bash
 python run.py              # downloads frontend/vendor/ on first start, then uvicorn --reload on :8000
 npm ci && npm run build:frontend   # Live Preview bundle; rerun after changing frontend/src/
-npm test                   # Node tests (editor commands, Live Preview contract, locales)
+npm test                   # Editor, Live Preview, locales, saves, navigation, and themes
 npm run check:frontend     # tests + minified Live Preview build
 docker-compose up          # build from source (docker-compose.ghcr.yml = prebuilt image)
 ```
 
-- `npm test` covers editor commands, Live Preview, and save/navigation behavior.
-  `python -m unittest discover -s tests/backend -v` checks note revision and theme handling
+- `npm test` covers editor commands, Live Preview, saves, navigation, and themes.
+  `python -m unittest discover -s tests/backend -v` checks note revisions, themes, and plugin persistence
   with a disposable vault (requires the development `httpx` dependency).
   Also exercise the app or REST API for changed workflows. Swagger UI at `/api`.
 - Point `NOTES_DIR` at a disposable folder when testing destructive changes.

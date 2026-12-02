@@ -418,11 +418,11 @@ date: {{date}}
 | `F3` | `F3` | Next search match |
 | `Shift+F3` | `Shift+F3` | Previous search match |
 | `Ctrl+Alt+1` | `Cmd+Option+1` | View mode: **Edit** |
-| `Ctrl+Alt+2` | `Cmd+Option+2` | View mode: **Split** (falls back to Edit on mobile) |
+| `Ctrl+Alt+2` | `Cmd+Option+2` | View mode: **Split** (falls back to Edit on mobile, Zen, or Live Preview) |
 | `Ctrl+Alt+3` | `Cmd+Option+3` | View mode: **Preview** |
-| `Ctrl+Alt+V` | `Cmd+Option+V` | Cycle view mode (Edit → Split → Preview) |
+| `Ctrl+Alt+V` | `Cmd+Option+V` | Cycle view mode (Edit → Split → Preview; Edit ↔ Preview on mobile, Zen, or Live Preview) |
 
-> **View mode shortcuts** work anywhere in the app — you don't need to click into the editor first. They're disabled while Zen Mode is active (Zen is edit-only) and while the graph overlay is open.
+> **View mode shortcuts** work anywhere in the app — including inside Zen Mode to switch between writing and reading — and are disabled only while the graph overlay is open.
 
 > **Note for Mac users:** Some Option-based shortcuts (`Cmd+Option+N/F/T`) may conflict with browser shortcuts in Chrome/Brave. Safari has better compatibility. If shortcuts don't work, try using `Ctrl` instead of `Cmd`, or use the UI buttons.
 
@@ -438,17 +438,17 @@ date: {{date}}
 
 > **Tip:** Use `Ctrl+K` to quickly jump to any note from anywhere in the app.
 
-## 🧘 Zen Mode
+## 🧘 Zen Mode & Chromeless Reading
 
-Full immersive distraction-free writing experience:
+Full immersive distraction-free reading and writing experience:
 
-- **Full screen** - Uses browser Fullscreen API for true immersion
-- **Hidden UI** - Sidebar, toolbar, and stats bar disappear
-- **Centered editor** - Comfortable width for optimal reading
-- **Larger text** - 18px font size with relaxed line spacing
-- **Quick access** - Button in toolbar or `Ctrl+Alt+Z` / `Cmd+Option+Z` shortcut
-- **Easy exit** - Press `Esc`, click exit button, or use shortcut again
-- **State preserved** - Returns to your previous view mode on exit
+- **Reading & Writing Zen** - Entering Zen Mode preserves **Preview** (Reading Zen) or **Edit** (Writing Zen) instead of forcing Edit, and lets you switch between them inside Zen via the bottom-right pill, the floating reader bar, or `Ctrl+Alt+1/3/V`
+- **Chromeless mobile reading** - Viewing a note in **Preview** on mobile (`<= 768px`) automatically hides the top toolbar, bottom tab bar, note tabs, sticky heading signpost, and stats bar for full-screen reading
+- **Tap-to-reveal floating reader bar** - In chromeless reading (mobile Preview or Reading Zen), tap neutral note content to toggle a minimal floating pill (**Files** / **Exit Zen**, **Edit**, and **More** options for font size, favorites, copy link, Zen Mode, and sharing); scrolling hides the pill automatically
+- **Full screen** - Uses browser Fullscreen API where supported, with `100dvh` and safe-area insets on mobile/touch devices
+- **Centered layout & comfortable type** - Centered reading column in desktop Reading Zen and 18px relaxed spacing in Writing Zen
+- **Quick access & easy exit** - Toolbar menu, floating reader bar, `Ctrl+Alt+Z` / `Cmd+Option+Z`, `Esc`, or the touch-accessible Zen pill
+- **State preserved** - Restores Split view on exit if entering Zen switched out of Split, while keeping explicit Edit/Preview switches made in Zen
 
 ## 📱 Progressive Web App (PWA)
 

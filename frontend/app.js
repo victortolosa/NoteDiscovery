@@ -368,6 +368,10 @@ function noteApp() {
         lastSaved: false,
         linkCopied: false,
         zenMode: false,
+        _zenForcedFromSplit: false,
+        isMobileViewport: typeof window !== 'undefined' ? window.innerWidth <= 768 : false,
+        readingControlsVisible: false,
+        _readingControlsScrollTop: 0,
         // Hides only the .sidebar-panel content (files / search / tags / outline / etc.) while
         // keeping the icon rail visible — a lighter "focus mode" than zenMode. Persisted via
         // LOCAL_SETTINGS so it survives reload; hydrated by loadLocalSettings() at app init,
@@ -808,6 +812,17 @@ function noteApp() {
             return notesArray.length === 0 && foldersArray.length === 0;
         },
 
+        // True when viewing a note in chromeless full-bleed reading mode (mobile Preview or Reading Zen)
+        get isChromelessReading() {
+            return Boolean(
+                this.currentNote &&
+                !this.currentMedia &&
+                !this.showGraph &&
+                this.viewMode === 'preview' &&
+                (this.isMobileViewport || this.zenMode)
+            );
+        },
+
         // Mermaid state cache
         lastMermaidTheme: null,
 
@@ -991,6 +1006,7 @@ function noteApp() {
 
             // Watch view mode changes and auto-save
             this.$watch('viewMode', (newValue) => {
+                this.readingControlsVisible = false;
                 this.saveViewMode();
                 // Re-apply the saved scroll position to whichever pane just became visible.
                 // x-show toggles display:none/block; an overflow:auto element resets its
@@ -1006,6 +1022,12 @@ function noteApp() {
                         }
                     });
                 });
+            });
+
+            this.$watch('mobileSidebarOpen', (open) => {
+                if (open) {
+                    this.readingControlsVisible = false;
+                }
             });
 
             this.$watch('editorMode', () => {
@@ -1160,30 +1182,32 @@ function noteApp() {
                         if (this.currentNote) {
                             e.preventDefault();
                             this.toggleZenMode();
+                            return;
                         }
                     }
 
                     // View-mode shortcuts (global — fire regardless of focus):
                     //   Ctrl/Cmd + Alt/Option + 1  → Edit
-                    //   Ctrl/Cmd + Alt/Option + 2  → Split  (falls back to Edit on mobile)
+                    //   Ctrl/Cmd + Alt/Option + 2  → Split  (falls back to Edit on mobile / Zen / Live Preview)
                     //   Ctrl/Cmd + Alt/Option + 3  → Preview
-                    //   Ctrl/Cmd + Alt/Option + V  → Cycle Edit → Split → Preview → Edit
-                    // Skipped when no note is open, in Zen mode (edit-only), or while the graph
-                    // overlay is showing. Uses e.code for digits so the physical top-row keys
-                    // fire on AZERTY/QWERTZ layouts (where 1/2/3 need Shift) and to bypass
-                    // Mac's Option+digit dead-key composer (Option+1 = ¡, etc.).
+                    //   Ctrl/Cmd + Alt/Option + V  → Cycle Edit → Split → Preview → Edit (Edit ↔ Preview on mobile / Zen / Live Preview)
+                    // Skipped when no note is open or while the graph overlay is showing.
+                    // Uses e.code for digits so the physical top-row keys fire on AZERTY/QWERTZ
+                    // layouts (where 1/2/3 need Shift) and to bypass Mac's Option+digit dead-key
+                    // composer (Option+1 = ¡, etc.).
                     if ((e.ctrlKey || e.metaKey) && e.altKey && !e.shiftKey
-                        && this.currentNote && !this.zenMode && !this.showGraph) {
+                        && this.currentNote && !this.showGraph) {
                         const isMobile = window.innerWidth <= 768;
+                        const twoPaneUnavailable = isMobile || this.zenMode || this.editorMode === 'live-preview';
                         let targetMode = null;
                         if (e.code === 'Digit1') {
                             targetMode = 'edit';
                         } else if (e.code === 'Digit2') {
-                            targetMode = (isMobile || this.editorMode === 'live-preview') ? 'edit' : 'split';
+                            targetMode = twoPaneUnavailable ? 'edit' : 'split';
                         } else if (e.code === 'Digit3') {
                             targetMode = 'preview';
                         } else if (e.key.toLowerCase() === 'v') {
-                            if (isMobile || this.editorMode === 'live-preview') {
+                            if (twoPaneUnavailable) {
                                 targetMode = this.viewMode === 'edit' ? 'preview' : 'edit';
                             } else {
                                 const order = ['edit', 'split', 'preview'];
@@ -1229,16 +1253,14 @@ function noteApp() {
                             e.preventDefault();
                             this.formatText('prettify-table');
                         }
-
-                        // Ctrl/Cmd + Alt/Option + Z for Zen mode
-                        if ((e.ctrlKey || e.metaKey) && e.altKey && e.key.toLowerCase() === 'z') {
-                            e.preventDefault();
-                            this.toggleZenMode();
-                        }
                     }
 
-                    // Escape to exit Zen mode (works anywhere)
-                    if (e.key === 'Escape' && this.zenMode) {
+                    // Escape to exit Zen mode (unless an overlay modal is handling Escape first)
+                    if (e.key === 'Escape' && this.zenMode
+                        && !this.showShareModal && !this.showQuickSwitcher
+                        && !this.showConfirmModal && !this.showTemplateModal
+                        && !this.showCreateNameModal && !this.showRenameFolderModal
+                        && !this.showUploadModal) {
                         e.preventDefault();
                         this.toggleZenMode();
                     }
@@ -1261,7 +1283,11 @@ function noteApp() {
                 if (!document.fullscreenElement && this.zenMode) {
                     // User exited fullscreen manually, exit zen mode too
                     this.zenMode = false;
-                    this.viewMode = this.previousViewMode;
+                    this.readingControlsVisible = false;
+                    if (this._zenForcedFromSplit) {
+                        this.viewMode = this.previousViewMode;
+                        this._zenForcedFromSplit = false;
+                    }
                 }
             });
 
@@ -5618,7 +5644,33 @@ function noteApp() {
         // Single click entry point for the preview pane.
         handlePreviewClick(event) {
             if (this.toggleTaskFromPreview(event)) return;
-            this.handleInternalLink(event);
+            if (this.handleInternalLink(event)) return;
+
+            if (!this.isChromelessReading) return;
+            if (event.detail !== 1) return;
+            const selection = window.getSelection?.();
+            if (selection && selection.toString().length > 0) return;
+
+            const target = event.target;
+            if (target?.closest?.('a, button, input, textarea, select, label, summary, details, pre, code, img, video, audio, iframe, .note-properties, .reading-floating-bar')) {
+                return;
+            }
+
+            const nextVisible = !this.readingControlsVisible;
+            this.readingControlsVisible = nextVisible;
+            if (nextVisible) {
+                const scroller = event.currentTarget?.parentElement || this._domCache.previewContainer;
+                this._readingControlsScrollTop = scroller ? scroller.scrollTop : 0;
+            }
+        },
+
+        // Auto-hide floating reader controls when the user scrolls the preview pane.
+        handlePreviewScroll(event) {
+            if (!this.readingControlsVisible || this.isScrolling) return;
+            const scrollTop = event.target?.scrollTop ?? 0;
+            if (Math.abs(scrollTop - this._readingControlsScrollTop) > 12) {
+                this.readingControlsVisible = false;
+            }
         },
 
         /**
@@ -5720,25 +5772,26 @@ function noteApp() {
             return true;
         },
 
-        // Handle clicks on internal links in preview
+        // Handle clicks on internal links in preview. Returns true when any <a href> was clicked.
         handleInternalLink(event) {
             // Check if clicked element is a link
             const link = event.target.closest('a');
-            if (!link) return;
+            if (!link) return false;
 
             const href = link.getAttribute('href');
-            if (!href) return;
+            if (!href) return false;
 
             // Check if it's an external link or API path (media files, etc.)
             // Safe external protocols: http, https, mailto, tel, ssh, ftp, sftp, and app deep links
             const externalProtocols = ['http://', 'https://', '//', 'mailto:', 'tel:', 'ssh:', 'ftp:', 'sftp:', 'slack:', 'discord:', 'teams:', 'vscode:', 'zoom:', 'whatsapp:', 'telegram:', 'signal:', 'spotify:', 'steam:', 'magnet:', '/api/'];
             if (externalProtocols.some(p => href.startsWith(p))) {
-                return; // Let external links and API paths work normally
+                return true; // Let external links and API paths work normally
             }
 
             // Prevent default navigation for internal links
             event.preventDefault();
             this.navigateInternalHref(href);
+            return true;
         },
 
         openEditorLink(href) {
@@ -6041,6 +6094,7 @@ function noteApp() {
                 // ones. See the post-$nextTick block for the full timing rationale.
                 this.currentNoteName = notePath.split('/').pop().replace('.md', '');
                 this.closeMediaViewer(); // Clear image viewer when loading a note
+                this.readingControlsVisible = false;
                 this.shareInfo = null; // Reset share info for new note
 
                 // Update browser tab title
@@ -9989,15 +10043,22 @@ function noteApp() {
         setupMobileViewMode() {
             const MOBILE_BREAKPOINT = 768; // Match CSS breakpoint
             let previousWidth = window.innerWidth;
+            this.isMobileViewport = previousWidth <= MOBILE_BREAKPOINT;
 
             const handleResize = () => {
                 const currentWidth = window.innerWidth;
                 const wasMobile = previousWidth <= MOBILE_BREAKPOINT;
                 const isMobile = currentWidth <= MOBILE_BREAKPOINT;
+                this.isMobileViewport = isMobile;
 
                 // If switching from desktop to mobile and in split mode
                 if (!wasMobile && isMobile && this.viewMode === 'split') {
                     this.viewMode = 'edit';
+                }
+
+                // Hide floating reader controls if resizing out of mobile outside Zen
+                if (wasMobile && !isMobile && !this.zenMode) {
+                    this.readingControlsVisible = false;
                 }
 
                 previousWidth = currentWidth;
@@ -10009,7 +10070,7 @@ function noteApp() {
             window.addEventListener('resize', handleResize);
 
             // Check initial state
-            if (window.innerWidth <= MOBILE_BREAKPOINT && this.viewMode === 'split') {
+            if (this.isMobileViewport && this.viewMode === 'split') {
                 this.viewMode = 'edit';
             }
         },
@@ -10825,13 +10886,19 @@ function noteApp() {
             }
         },
 
-        // Toggle Zen Mode (full immersive writing experience)
+        // Toggle Zen Mode (full immersive writing or reading experience)
         async toggleZenMode() {
             if (!this.zenMode) {
                 // Entering Zen Mode
                 this.previousViewMode = this.viewMode;
-                this.viewMode = 'edit';
+                if (this.viewMode === 'split') {
+                    this.viewMode = 'edit';
+                    this._zenForcedFromSplit = true;
+                } else {
+                    this._zenForcedFromSplit = false;
+                }
                 this.mobileSidebarOpen = false;
+                this.readingControlsVisible = false;
                 this.zenMode = true;
 
                 // Request fullscreen
@@ -10849,15 +10916,25 @@ function noteApp() {
                     console.log('Fullscreen not available:', e);
                 }
 
-                // Focus editor after transition
-                setTimeout(() => {
-                    const editor = document.getElementById('note-editor');
-                    if (editor) editor.focus();
-                }, 300);
+                // Focus editor after transition only when in edit mode (avoid keyboard pop-up in Reading Zen)
+                if (this.viewMode === 'edit') {
+                    setTimeout(() => {
+                        if (this.editorMode === 'live-preview' && this._livePreviewEditor) {
+                            this._livePreviewEditor.focus();
+                        } else {
+                            const editor = document.getElementById('note-editor');
+                            if (editor) editor.focus();
+                        }
+                    }, 300);
+                }
             } else {
                 // Exiting Zen Mode
                 this.zenMode = false;
-                this.viewMode = this.previousViewMode;
+                this.readingControlsVisible = false;
+                if (this._zenForcedFromSplit) {
+                    this.viewMode = this.previousViewMode;
+                    this._zenForcedFromSplit = false;
+                }
 
                 // Exit fullscreen
                 try {
@@ -10874,12 +10951,28 @@ function noteApp() {
             }
         },
 
+        // Primary navigation button in the floating reader bar:
+        // On mobile, opens the Files drawer (exiting Zen first if active); on desktop Zen, exits Zen.
+        openReadingNavigation() {
+            this.readingControlsVisible = false;
+            if (this.isMobileViewport) {
+                if (this.zenMode) {
+                    this.toggleZenMode();
+                }
+                this.activePanel = 'files';
+                this.mobileSidebarOpen = true;
+            } else if (this.zenMode) {
+                this.toggleZenMode();
+            }
+        },
+
         // Homepage folder navigation methods
         async goToHomepageFolder(folderPath) {
             if (!await this.flushNoteSave() || this._noteMutation) return;
             this._noteNavigationId++;
             this._noteSession++;
             this.showGraph = false; // Close graph when navigating
+            this.readingControlsVisible = false;
             this.selectedHomepageFolder = folderPath || '';
             this.homepageNameQuery = '';
             
@@ -10909,6 +11002,7 @@ function noteApp() {
             this._noteNavigationId++;
             this._noteSession++;
             this.showGraph = false; // Close graph when going home
+            this.readingControlsVisible = false;
             this.selectedHomepageFolder = '';
             this.homepageNameQuery = '';
             this.currentNote = '';

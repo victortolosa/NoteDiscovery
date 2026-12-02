@@ -6,9 +6,11 @@ Read that file before making changes.
 
 Quick facts if you read nothing else:
 
-- Working branch is `custom`; **pushing to it deploys** (ghcr image build).
-  Commit locally, don't push unless asked.
-- `npm test` covers the editor, Live Preview, and saves. Backend revision tests:
+- Working branch is `custom`; pushing publishes a deployable GHCR image.
+  Restarting the server is a separate deployment step. Commit locally; push only
+  when asked. This is a personal fork: never push or contribute upstream.
+- `npm test` covers editor, Live Preview, save, navigation, and theme behavior.
+  Backend revision, theme, and plugin-persistence tests:
   `python -m unittest discover -s tests/backend -v` (development dependencies).
   Verify by running `python run.py` and exercising the app on
   http://localhost:8000 (Swagger at `/api`).

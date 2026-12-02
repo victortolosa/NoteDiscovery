@@ -2,18 +2,33 @@
 
 ## Server location
 
-- Host: `docker-i5`
+- Host: `docker-i5` (SSH user: `victor`)
 - Compose directory: `/opt/stacks/notediscovery`
 - Compose file: `/opt/stacks/notediscovery/compose.yml`
 - Compose service: `notediscovery`
 - Container: `notediscovery`
 - Image: `ghcr.io/victortolosa/notediscovery:latest`
+- Container user: `1000:1000`
+- Published port: `8086` on the host → `8000` in the container
+- Notes mount: `/opt/homelab/docker/notediscovery/data` → `/app/data`
+
+## Last verified deployment
+
+On October 25, 2026, the operator confirmed `0.32.1-custom.32` was healthy,
+with authentication enabled, 344 notes indexed, and no plugin-config permission
+error. Plugin settings were present at `/app/data/.plugin-config.json`, owned by
+`1000:1000`. This is the last verified state, not a live status check.
+
+- Source commit: `721d10a17d0c8afd5015cb65d55af72b8a66fdc6`
+- [Successful image build](https://github.com/victortolosa/NoteDiscovery/actions/runs/40220975429)
+- [Changes, provenance, validation, and limits](FORK_UPDATES_2026-10-25.md)
 
 ## Update the server
 
 Pushes to `custom` build and publish the image. They do not restart the server.
-After the `build-custom` GitHub Actions run succeeds, connect to `docker-i5` and
-run:
+After the `build-custom` GitHub Actions run succeeds, connect as `victor@docker-i5`.
+When upgrading from a build before `0.32.1-custom.32`, first follow
+[Plugin settings migration](#plugin-settings-migration). Then run:
 
 ```bash
 cd /opt/stacks/notediscovery
@@ -27,6 +42,10 @@ docker compose up -d --force-recreate notediscovery
 cd /opt/stacks/notediscovery
 docker compose ps notediscovery
 docker inspect notediscovery --format '{{.Config.Image}}'
+docker exec notediscovery cat /app/VERSION
+curl --retry 10 --retry-connrefused --retry-all-errors \
+  --retry-delay 2 --max-time 5 -fsS http://127.0.0.1:8086/health
+docker exec notediscovery ls -l /app/data/.plugin-config.json
 docker exec notediscovery sh -c \
   'test -f /app/frontend/dist/live-preview.js &&
    test -f /app/frontend/vendor/alpinejs/cdn.min.js &&
@@ -40,6 +59,11 @@ The expected image is:
 ```text
 ghcr.io/victortolosa/notediscovery:latest
 ```
+
+A connection reset immediately after recreation can occur before startup
+finishes. The retry command above handles this; if it still fails, inspect the
+container status and logs. Confirm the health response reports the intended
+build and startup logs show no plugin-config write error.
 
 After the container is healthy, hard-refresh the browser with `Cmd+Shift+R` or
 `Ctrl+Shift+R`. The app registers a caching service worker; each build has its
@@ -98,6 +122,9 @@ Expect conflicts around these on future syncs.
 | D6 | `scripts/vendor_assets.py`, `scripts/vendor_lock.json`, `backend/export.py`, `documentation/THIRD_PARTY.md` | DOMPurify 3.4.15 instead of upstream's 3.0.8 (sanitizer bypass fixes). On future syncs keep whichever version is newer |
 | D7 | Homepage cards and list rows in `frontend/index.html` (`.homepage-star`) | A star next to delete: favorites for notes, starred folders for folders. The fork's own homepage redesign was retired for upstream's page in the v0.32.1 sync; this is the remaining glue |
 | D8 | Theme bootstrap in `frontend/index.html`, `frontend/login.html`, `frontend/app.js`, `backend/main.py`, `config.yaml` | Saved/configured theme loaded as an early stylesheet (`?raw=true`); Obsidian is the configuration default. Preserve request ordering and failure handling when syncing theme code |
+| D9 | Note GET/POST routes in `backend/main.py`; save, cache, navigation, and path mutation methods in `frontend/app.js` | Revision hashes paired with cached text, serialized saves, the existing conflict banner, and server-confirmed path changes. Preserve these together when syncing upstream save code |
+| D10 | `backend/plugins.py` | Plugin state in the notes directory's `.plugin-config.json`, atomic writes, and legacy import. Plugin code must not require write access |
+| D11 | `isChromelessReading`, `toggleZenMode`, `handlePreviewClick` in `frontend/app.js`; `.reading-chromeless`, `.reading-floating-bar`, `.zen-exit-button` in `frontend/index.html` | Chromeless mobile Preview reading, tap-to-reveal floating reader bar (auto-hide on scroll), and Reading-aware Zen Mode (preserves Preview/Edit and allows switching inside Zen) |
 
 Fork-only glue with no upstream equivalent: Smart scroll sync is limited to the
 classic editor (Live Preview uses percentage sync), and Live Preview applies

@@ -49,3 +49,14 @@ fork capability.
   page also brings back upstream's app-name heading and tagline.
 - Stars, like upstream's delete buttons, are hidden below the `sm` breakpoint.
 - `/mcp` is disabled until configured.
+
+## Subsequent personal fork changes
+
+The later work in `fd4e435` and `721d10a` did not merge or cherry-pick more
+upstream commits. Save-conflict protection used PR #324's hash-check approach
+as a reference; the theme fix independently addressed the problem discussed
+in PR #315. The fork's old Obsidian bootstrap and critical CSS described above
+were replaced by an early stylesheet.
+
+See [October 25 fork updates](FORK_UPDATES_2026-10-25.md) for the shipped
+behavior, provenance, tests, deployment, and limitations.
